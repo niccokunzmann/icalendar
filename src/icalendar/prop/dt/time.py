@@ -1,12 +1,12 @@
 """TIME property type from :rfc:`5545`."""
 
 import re
-from datetime import datetime, time, timezone, tzinfo
+from datetime import UTC, datetime, time, tzinfo
 from typing import Any, ClassVar
 from xml.etree.ElementTree import Element, SubElement
 
 from icalendar.compatibility import Self
-from icalendar.error import JCalParsingError, XCalParsingError
+from icalendar.error import ICalParsingError, JCalParsingError, XCalParsingError
 from icalendar.parser import Parameters
 from icalendar.parser.xcal.base import XCalParser
 from icalendar.parser.xcal.match import XCalRegexMatcher
@@ -161,20 +161,33 @@ class vTime(TimeBase):
         """Whether this time is UTC."""
         return self.params.is_utc() or is_utc(self.dt)
 
+    @property
+    def ical_value(self) -> time:
+        """Return the time of day as a :class:`datetime.time`.
+
+        .. seealso::
+
+            :rfc:`5545#section-3.3.12` for the TIME value type.
+
+        """
+        return self.dt
+
     @staticmethod
-    def from_ical(ical: str, timezone: str | None | tzinfo = None) -> time:
+    def from_ical(ical: str, timezone: str | tzinfo | None = None) -> time:
         """Convert an ical string into a time.
 
-        This method supports parsing the three forms of time values defined in :rfc:`5545#section-3.3.12`:
-            - Local time (floating)
-            - UTC time
-            - Local time with time zone reference
+        This parses the time forms defined in :rfc:`5545#section-3.3.12`:
+
+        -   Local time (floating)
+        -   UTC time
+        -   Local time with time zone reference
 
         Returns:
-            A :class:`datetime.time` object representing the parsed time, with timezone information if applicable.
+            A :class:`datetime.time` object representing the parsed time, with
+            timezone information if applicable.
 
         Raises:
-            ValueError: if the provided string cannot be parsed as a time.
+            ~icalendar.error.ICalParsingError: If the time cannot be parsed.
         """
         tzinfo = None
         if isinstance(timezone, str):
@@ -184,25 +197,40 @@ class vTime(TimeBase):
 
         if isinstance(ical, bytes):
             ical = ical.decode()
+
+        original_ical = ical
+
         # Extract the value part if parameters are present per
         # https://datatracker.ietf.org/doc/html/rfc5545.html#section-3.3.5
         # Form #3: TZID=America/New_York:083000
         ical = ical.rpartition(":")[2]
+
         if utc := ical.endswith("Z"):
             ical = ical[:-1]
+
         # time = time-hour time-minute time-second [time-utc], six digits,
         # per https://datatracker.ietf.org/doc/html/rfc5545#section-3.3.12
         if len(ical) != 6 or not ical.isascii() or not ical.isdigit():
-            raise ValueError(f"Expected time, got: {ical}")
+            raise ICalParsingError(
+                "Expected time",
+                value=original_ical,
+            )
+
         try:
-            timetuple = (int(ical[:2]), int(ical[2:4]), int(ical[4:6]))
-            if tzinfo:
-                return tzp.localize(time(*timetuple), tzinfo)
-            if utc:
-                return tzp.localize_utc(time(*timetuple))
-            return time(*timetuple)
+            result = time(int(ical[:2]), int(ical[2:4]), int(ical[4:6]))
         except Exception as e:
-            raise ValueError(f"Expected time, got: {ical}") from e
+            raise ICalParsingError(
+                "Expected time",
+                value=original_ical,
+            ) from e
+
+        if tzinfo:
+            return tzp.localize(result, tzinfo)
+
+        if utc:
+            return tzp.localize_utc(result)
+
+        return result
 
     @classmethod
     def examples(cls) -> list[Self]:
@@ -223,7 +251,7 @@ class vTime(TimeBase):
         """Parse a jCal string to a :class:`datetime.time`.
 
         Raises:
-            ~error.JCalParsingError: If it can't parse a time.
+            ~icalendar.error.JCalParsingError: If it can't parse a time.
         """
         JCalParsingError.validate_value_type(jcal, str, cls)
         match = TIME_JCAL_REGEX.match(jcal)
@@ -233,7 +261,7 @@ class vTime(TimeBase):
         minute = int(match.group("minute"))
         second = int(match.group("second"))
         utc = bool(match.group("utc"))
-        return time(hour, minute, second, tzinfo=timezone.utc if utc else None)
+        return time(hour, minute, second, tzinfo=UTC if utc else None)
 
     @classmethod
     def from_jcal(cls, jcal_property: list) -> Self:
@@ -243,7 +271,7 @@ class vTime(TimeBase):
             jcal_property: The jCal property to parse.
 
         Raises:
-            ~error.JCalParsingError: If the provided jCal is invalid.
+            ~icalendar.error.JCalParsingError: If the provided jCal is invalid.
         """
         JCalParsingError.validate_property(jcal_property, cls)
         with JCalParsingError.reraise_with_path_added(3):
@@ -265,10 +293,11 @@ class vTime(TimeBase):
     @classmethod
     @from_xcal_wrapper
     def from_xcal(cls, parser: XCalParser, params: Parameters) -> Self:
-        """Parse xCal from :rfc:`6321`.
+        """Parse xCal according to :rfc:`6321`.
 
         Parameters:
-            xml: The XML to parse or a parser.
+            parser: Required. The xCal to parse or a parser.
+            params: Required. The parameters of the xCal element.
 
         Raises:
             ~error.XCalParsingError: If the provided xCal is invalid.

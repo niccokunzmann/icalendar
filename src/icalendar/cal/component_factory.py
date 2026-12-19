@@ -6,6 +6,7 @@ import re
 from typing import TYPE_CHECKING, Any
 
 from icalendar.caselessdict import CaselessDict
+from icalendar.parser.string import validate_token
 
 if TYPE_CHECKING:
     from icalendar import Component
@@ -13,6 +14,8 @@ if TYPE_CHECKING:
 
 class ComponentFactory(CaselessDict):
     """Registered components from :rfc:`7953` and :rfc:`5545`.
+
+    On initialization, this class sets its keys to uppercase.
 
     To get a component, use this class as shown below.
 
@@ -41,7 +44,6 @@ class ComponentFactory(CaselessDict):
     """
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
-        """Set keys to upper for initial dict."""
         super().__init__(*args, **kwargs)
         from icalendar.cal.alarm import Alarm
         from icalendar.cal.availability import Availability
@@ -87,9 +89,14 @@ class ComponentFactory(CaselessDict):
 
         Returns:
             The registered component class.
+
+        Raises:
+            ~icalendar.error.InvalidToken: If the name is not a valid iCalendar
+                token.
         """
         component_class = self.get(name)
         if component_class is None:
+            validate_token(name)
             from icalendar.cal.component import Component
 
             component_class = type(

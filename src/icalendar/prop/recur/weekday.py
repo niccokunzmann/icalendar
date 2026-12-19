@@ -1,4 +1,4 @@
-"""BYWEEKDAY, BYDAY, and WKST value type of RECUR from :rfc:`5545`."""
+"""BYDAY and WKST value type of RECUR from :rfc:`5545`."""
 
 from __future__ import annotations
 
@@ -97,7 +97,7 @@ class vWeekday(str):
         self.params = Parameters(params)
         return self
 
-    def to_ical(self):
+    def to_ical(self) -> bytes:
         return self.encode(DEFAULT_ENCODING).upper()
 
     @classmethod
@@ -122,7 +122,7 @@ class vWeekday(str):
         """Parse a jCal value for vWeekday.
 
         Raises:
-            ~error.JCalParsingError: If the value is not a valid weekday.
+            ~icalendar.error.JCalParsingError: If the value is not a valid weekday.
         """
         JCalParsingError.validate_value_type(value, str, cls)
         try:
@@ -135,10 +135,11 @@ class vWeekday(str):
     @classmethod
     @from_xcal_wrapper
     def from_xcal(cls, parser: XCalParser, params: Parameters) -> Self:
-        """Parse xCal from :rfc:`6321`.
+        """Parse xCal according to :rfc:`6321`.
 
         Parameters:
-            xml: The XML to parse or a parser.
+            parser: Required. The xCal to parse or a parser.
+            params: Required. The parameters of the xCal element.
 
         Raises:
             ~error.XCalParsingError: If the provided xCal is invalid.

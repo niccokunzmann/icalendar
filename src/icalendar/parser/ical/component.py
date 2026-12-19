@@ -4,6 +4,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, ClassVar
 
+from icalendar.error import (
+    CalendarDecodeError,
+    ICalDecodeError,
+    ICalParsingError,
+    InvalidToken,
+)
 from icalendar.parser.content_line import Contentline, Contentlines
 from icalendar.parser.property import split_on_unescaped_comma
 from icalendar.prop import vBroken
@@ -20,6 +26,13 @@ class ComponentIcalParser:
 
     This uses the template method pattern, where the main parsing
     logic can be refined in subclasses.
+
+    Parameters:
+        component_factory: Required. The factory to use for creating components.
+        data: Required. The raw iCalendar data to parse, either as bytes
+            or a list of content lines.
+        types_factory: Required. The factory to use for creating property values.
+
     """
 
     datetime_names: ClassVar[tuple[str, ...]] = (
@@ -42,14 +55,6 @@ class ComponentIcalParser:
         component_factory: ComponentFactory,
         types_factory: TypesFactory,
     ) -> None:
-        """Initialize the parser with the raw data.
-
-        Parameters:
-            data: The raw iCalendar data to parse, either as bytes
-                or a list of content lines.
-            component_factory: The factory to use for creating components.
-            types_factory: The factory to use for creating property values.
-        """
         self._data = data
         self._component_factory = component_factory
         self._types_factory = types_factory
@@ -78,11 +83,12 @@ class ComponentIcalParser:
     def initialize_parsing(self):
         self._stack: list[Component] = []
         self._components: list[Component] = []
-        self._data = self._content_lines = (
-            self._data
-            if isinstance(self._data, list)
-            else Contentlines.from_ical(self._data)
-        )
+        if not isinstance(self._data, list):
+            try:
+                self._data = Contentlines.from_ical(self._data)
+            except CalendarDecodeError as error:
+                raise ICalDecodeError(error.__cause__) from error.__cause__
+        self._content_lines = self._data
         self._content_lines_iterator = iter(self._content_lines)
 
     def handle_line_parse_error(self, exception: Exception):
@@ -95,12 +101,29 @@ class ComponentIcalParser:
             raise exception
         component.errors.append((None, str(exception)))
 
+    def get_component_class(self, name: str) -> type[Component]:
+        """Get the component class for a name from the ``BEGIN`` line.
+
+        Parameters:
+            name: Required. The component name from the ``BEGIN`` line.
+
+        Raises:
+            ~icalendar.error.ICalParsingError: If the name is not a valid token.
+        """
+        try:
+            return self._component_factory.get_component_class(name)
+        except InvalidToken as error:
+            raise ICalParsingError(
+                "The component name must be a valid iCalendar token",
+                value=name,
+            ) from error
+
     def handle_begin_component(self, vals: str) -> None:
         """Handle the beginning of a component."""
         # try and create one of the components defined in the spec,
         # otherwise get a general Components for robustness.
         c_name = vals.upper()
-        c_class = self._component_factory.get_component_class(c_name)
+        c_class = self.get_component_class(vals)
         # If component factory cannot resolve ``c_name``, the generic
         # ``Component`` class is used which does not have the name set.
         # That's opposed to the usage of ``cls``, which represents a

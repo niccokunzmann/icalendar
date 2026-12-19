@@ -26,11 +26,12 @@ https://errata.rfc-editor.org/new/preview/d637989c-0123-4b09-ab79-b1c78f183ed2/
 
 """
 
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from pprint import pprint
 
 import pytest
 
+from icalendar import Event
 from icalendar.error import XCalParsingError
 from icalendar.prop.recur import vRecur
 from icalendar.prop.recur.month import vMonth
@@ -88,7 +89,7 @@ SINGLE_VALUE = [
     (
         "until",
         "2014-01-01T00:02:03Z",
-        datetime(2014, 1, 1, 0, 2, 3, tzinfo=timezone.utc),
+        datetime(2014, 1, 1, 0, 2, 3, tzinfo=UTC),
     ),
     ("until", "2014-01-01T00:02:03", datetime(2014, 1, 1, 0, 2, 3)),
     ("until", "2014-03-04", date(2014, 3, 4)),
@@ -125,7 +126,7 @@ MULTI_VALUE = [
     ("byday", "FR", "FR"),
     ("byday", "-1SU", "-1SU"),
     # BYWEEKDAY does not exist
-    # see https://github.com/collective/icalendar/issues/1854
+    # see https://github.com/PyCalendar/icalendar/issues/1854
 ]
 
 mark_single_value = pytest.mark.parametrize(
@@ -223,8 +224,23 @@ INVALID_VALUE = [
         "asd",
         "Expected OMIT|BACKWARD|FORWARD https://datatracker.ietf.org/doc/html/rfc7529#section-4.1, got 'asd' in /recur/skip[1].",
     ),
-    # RSCALE
-    # For RSCALE, we use text, so there is no issue.
+    # RSCALE and unknown parts are text, which cannot contain separators
+    # because RECUR has no escaping.
+    (
+        "rscale",
+        "GREGORIAN;FREQ=SECONDLY",
+        "Expected a value without a semicolon or comma, got 'GREGORIAN;FREQ=SECONDLY' in /recur/rscale[1].",
+    ),
+    (
+        "x-foo",
+        "a;COUNT=100000",
+        "Expected a value without a semicolon or comma, got 'a;COUNT=100000' in /recur/x-foo[1].",
+    ),
+    (
+        "x-foo",
+        "a,b",
+        "Expected a value without a semicolon or comma, got 'a,b' in /recur/x-foo[1].",
+    ),
 ]
 
 POSITIVE_INTS = [
@@ -292,7 +308,7 @@ def test_weekday_becomes_uppercase():
         (["date-time", "1998-12-23T11:45:00"], datetime(1998, 12, 23, 11, 45)),
         (
             ["date-time", "1998-12-23T11:45:01Z"],
-            datetime(1998, 12, 23, 11, 45, 1, tzinfo=timezone.utc),
+            datetime(1998, 12, 23, 11, 45, 1, tzinfo=UTC),
         ),
     ],
 )
@@ -301,6 +317,42 @@ def test_until_with_tags(xml, expected):
     xml = list2xml(["recur", ["until", xml]])
     result = vRecur.from_xcal(xml)
     assert result["UNTIL"] == [expected]
+
+
+@pytest.mark.parametrize("structured", [False, True])
+@pytest.mark.parametrize(
+    ("value_type", "text", "ical"),
+    [
+        ("date", "2026-01-01", "20260101"),
+        ("date-time", "2026-01-01T12:34:56", "20260101T123456"),
+        ("date-time", "2026-01-01T12:34:56Z", "20260101T123456Z"),
+    ],
+)
+def test_parsed_until_serializes_to_ical_and_jcal(structured, value_type, text, ical):
+    """Accepted xCal UNTIL values can be converted to the other formats."""
+    until_xml = [value_type, text] if structured else text
+    xml = list2xml(["recur", ["freq", "DAILY"], ["until", until_xml]])
+    parsed = vRecur.from_xcal(xml)
+    expected = vRecur.from_ical(f"FREQ=DAILY;UNTIL={ical}")
+    assert parsed.to_ical() == expected.to_ical()
+    assert parsed.to_jcal("rrule") == expected.to_jcal("rrule")
+
+
+@pytest.mark.parametrize(
+    "until",
+    [
+        date(2026, 1, 1),
+        datetime(2026, 1, 1, 12, 34, 56),
+        datetime(2026, 1, 1, 12, 34, 56, tzinfo=UTC),
+    ],
+)
+def test_until_round_trips_through_component_xcal(until):
+    """Converting a complete event to xCal does not break later serialization."""
+    event = Event()
+    event.add("RRULE", {"FREQ": "DAILY", "UNTIL": until})
+    parsed = Event.from_xcal(event.to_xcal())[0]
+    assert parsed.to_ical() == event.to_ical()
+    assert parsed.to_jcal() == event.to_jcal()
 
 
 @mark_single_value

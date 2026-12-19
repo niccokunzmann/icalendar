@@ -48,11 +48,11 @@ class vFrequency(str):
         self.params = Parameters(params)
         return self
 
-    def to_ical(self):
+    def to_ical(self) -> bytes:
         return self.encode(DEFAULT_ENCODING).upper()
 
     @classmethod
-    def from_ical(cls, ical):
+    def from_ical(cls, ical: str | bytes) -> Self:
         try:
             return cls(ical.upper())
         except Exception as e:
@@ -63,7 +63,7 @@ class vFrequency(str):
         """Parse a jCal value for vFrequency.
 
         Raises:
-            ~error.JCalParsingError: If the value is not a valid frequency.
+            ~icalendar.error.JCalParsingError: If the value is not a valid frequency.
         """
         JCalParsingError.validate_value_type(value, str, cls)
         try:
@@ -86,10 +86,11 @@ class vFrequency(str):
     @classmethod
     @from_xcal_wrapper
     def from_xcal(cls, parser: XCalParser, params: Parameters) -> Self:
-        """Parse xCal from :rfc:`6321`.
+        """Parse xCal according to :rfc:`6321`.
 
         Parameters:
-            xml: The XML to parse or a parser.
+            parser: Required. The xCal to parse or a parser.
+            params: Required. The parameters of the xCal element.
 
         Raises:
             ~error.XCalParsingError: If the provided xCal is invalid.

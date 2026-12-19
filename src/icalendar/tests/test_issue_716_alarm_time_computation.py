@@ -10,10 +10,10 @@ Alarms can be in this state:
 The alarms can only work on the properties of the event like
 DTSTART, DTEND, and DURATION.
 
-See https://github.com/collective/icalendar/issues/716
+See https://github.com/PyCalendar/icalendar/issues/716
 """
 
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 
 import pytest
 
@@ -24,7 +24,6 @@ from icalendar.error import IncompleteAlarmInformation
 from icalendar.prop import vDatetime
 from icalendar.tools import normalize_pytz
 
-UTC = timezone.utc
 EXAMPLE_TRIGGER = datetime(1997, 3, 17, 13, 30, tzinfo=UTC)
 
 # Properties Alarm has (directly or inherited from Component) that are
@@ -36,7 +35,7 @@ EXAMPLE_TRIGGER = datetime(1997, 3, 17, 13, 30, tzinfo=UTC)
 # If you add a new lowercase property to Alarm and it should NOT appear on
 # AlarmTime, add its name here with a short reason. Otherwise, add a
 # matching pass-through property to AlarmTime itself.
-# See https://github.com/collective/icalendar/issues/1421
+# See https://github.com/PyCalendar/icalendar/issues/1421
 
 INTENTIONALLY_EXCLUDED_ALARM_PROPERTIES = {
     "comments",  # generic component annotation
@@ -421,7 +420,7 @@ three_alarms.add("TRIGGER", -timedelta(hours=3))  # 3 hours before
         (datetime(2024, 10, 10, 12), datetime(2024, 10, 10, 10, 1), "UTC", 1),
         (datetime(2024, 10, 10, 12), datetime(2024, 10, 10, 11, 1), "UTC", 0),
         (
-            datetime(2024, 10, 10, 12, tzinfo=timezone.utc),
+            datetime(2024, 10, 10, 12, tzinfo=UTC),
             datetime(2024, 10, 10, 11, 1),
             None,
             0,
@@ -558,7 +557,7 @@ def test_alarm_time_exposes_all_useful_alarm_properties():
     If this test fails, a new lowercase property was likely added to
     Alarm and needs either a matching pass-through property on
     AlarmTime, or a reasoned entry in INTENTIONALLY_EXCLUDED_ALARM_PROPERTIES.
-    See https://github.com/collective/icalendar/issues/1421
+    See https://github.com/PyCalendar/icalendar/issues/1421
     """
     alarm_prop = set()
     alarm_time_prop = set()
@@ -573,5 +572,5 @@ def test_alarm_time_exposes_all_useful_alarm_properties():
     assert not unaccounted, (
         f"AlarmTime is missing pass-through properties for: {sorted(unaccounted)}. "
         f"Either add a getter, or add to INTENTIONALLY_EXCLUDED_ALARM_PROPERTIES "
-        f"with a reason. See https://github.com/collective/icalendar/issues/1421"
+        f"with a reason. See https://github.com/PyCalendar/icalendar/issues/1421"
     )

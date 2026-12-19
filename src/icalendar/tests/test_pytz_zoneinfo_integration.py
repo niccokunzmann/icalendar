@@ -11,7 +11,7 @@ except ImportError:
     pytz = None
 import copy
 import pickle
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 import pytest
 from dateutil.rrule import MONTHLY, rrule
@@ -134,3 +134,9 @@ def test_when_passing_none_as_a_timezone_name_return_none(tzp):
     This reduces if/else checks.
     """
     assert tzp.timezone(None) is None
+
+
+def test_localize_date_with_name_returns_datetime(tzp):
+    """Edge case: we allow None as timezone and date does not support timezones."""
+    d = tzp.localize(date(2026, 10, 19), None)
+    assert d == datetime(2026, 10, 19)

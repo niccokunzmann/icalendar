@@ -3,6 +3,7 @@
 import base64
 import binascii
 from typing import ClassVar
+from urllib.parse import quote
 from xml.etree.ElementTree import Element, SubElement
 
 from icalendar.compatibility import Self
@@ -15,7 +16,7 @@ from icalendar.parser.xcal.wrapper import from_xcal_wrapper
 class vBinary:
     """Binary property values are Base64 encoded.
 
-    ..  versionremoved:: 8.0.0
+    ..  versionremoved:: 0.0.0
         Removed ``obj`` attribute, use :attr:`bytes` to access the binary content.
 
         .. seealso:: :ref:`vbinary-obj-removed`.
@@ -80,12 +81,34 @@ class vBinary:
         """
         self.bytes = self.from_ical(value)
 
+    @property
+    def uri(self) -> str:
+        """Return this value as an RFC 2397 base64 data URI.
+
+        The media type comes from the current ``FMTTYPE`` parameter, or
+        defaults to ``application/octet-stream`` when it is not set. See
+        :rfc:`2397` for the data URI scheme.
+
+        Examples:
+            >>> from icalendar import vBinary
+            >>> vBinary(b"hello", params={"FMTTYPE": "text/plain"}).uri
+            'data:text/plain;base64,aGVsbG8='
+        """
+        media_type = self.params.get("FMTTYPE") or "application/octet-stream"
+        return f"data:{quote(media_type, safe='/;=')};base64,{self.base64data}"
+
     def __eq__(self, other: object) -> bool:
-        """self == other"""
+        """self == other
+
+        :meta private:
+        """
         return isinstance(other, vBinary) and self.bytes == other.bytes
 
     def __hash__(self) -> int:
-        """Hash of the vBinary object."""
+        """Hash of the vBinary object.
+
+        :meta private:
+        """
         return hash(self.bytes)
 
     @classmethod
@@ -124,7 +147,7 @@ class vBinary:
             jcal_property: The jCal property to parse.
 
         Raises:
-            ~error.JCalParsingError: If the provided jCal is invalid.
+            ~icalendar.error.JCalParsingError: If the provided jCal is invalid.
         """
         JCalParsingError.validate_property(jcal_property, cls)
         JCalParsingError.validate_value_type(jcal_property[3], str, cls, 3)
@@ -142,10 +165,11 @@ class vBinary:
     @classmethod
     @from_xcal_wrapper
     def from_xcal(cls, parser: XCalParser, params: Parameters) -> Self:
-        """Parse xCal from :rfc:`6321`.
+        """Parse xCal according to :rfc:`6321`.
 
         Parameters:
-            xml: The XML to parse or a parser.
+            parser: Required. The xCal to parse or a parser.
+            params: Required. The parameters of the xCal element.
 
         Raises:
             ~error.XCalParsingError: If the provided xCal is invalid.

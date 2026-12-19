@@ -8,10 +8,10 @@ and it turned a copied caller docstring into a wrong one: ``DTEND`` inherited
 ``DTSTART``'s "Start of the component." and was documented as the start of the
 component.
 
-Part of https://github.com/collective/icalendar/issues/1650
+Part of https://github.com/PyCalendar/icalendar/issues/1650
 """
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 
@@ -91,6 +91,6 @@ def test_stamp_is_a_distinct_accessor_with_a_deleter():
     assert Component.__dict__["stamp"] is not Component.__dict__["DTSTAMP"]
     assert Component.__dict__["stamp"].fdel is not None
     event = Event()
-    event.stamp = datetime(2024, 6, 1, 12, 0, 0, tzinfo=timezone.utc)
+    event.stamp = datetime(2024, 6, 1, 12, 0, 0, tzinfo=UTC)
     del event.stamp
     assert event.DTSTAMP is None

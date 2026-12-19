@@ -11,8 +11,11 @@ class TimeBase:
     params: Parameters
     ignore_for_equality = {"TZID", "VALUE"}
 
-    def __eq__(self, other):
-        """self == other"""
+    def __eq__(self, other: object) -> bool:
+        """self == other
+
+        :meta private:
+        """
         if isinstance(other, date):
             return self.dt == other
         if isinstance(other, TimeBase):
@@ -31,13 +34,16 @@ class TimeBase:
             return other == self
         return False
 
-    def __hash__(self):
+    def __hash__(self) -> int:
         return hash(self.dt)
 
     from icalendar.param import RANGE, RELATED, TZID
 
-    def __repr__(self):
-        """String representation."""
+    def __repr__(self) -> str:
+        """String representation.
+
+        :meta private:
+        """
         return f"{self.__class__.__name__}({self.dt}, {self.params})"
 
 

@@ -42,8 +42,6 @@ These types are mainly used for parsing and file generation. But you can set
 them directly.
 """
 
-from typing import TypeAlias
-
 from .adr import AdrFields, vAdr
 from .binary import vBinary
 from .boolean import vBoolean
@@ -70,13 +68,15 @@ from .integer import vInt
 from .n import NFields, vN
 from .org import vOrg
 from .recur import vFrequency, vMonth, vRecur, vSkip, vWeekday
+from .request_status import vRequestStatus
 from .text import vText
 from .uid import vUid
 from .unknown import vUnknown
 from .uri import vUri
+from .xml import vXml
 from .xml_reference import vXmlReference
 
-VPROPERTY: TypeAlias = (
+type VPROPERTY = (
     vAdr
     | vBoolean
     | vBroken
@@ -106,7 +106,9 @@ VPROPERTY: TypeAlias = (
     | vGeo
     | vUnknown
     | vXmlReference
+    | vXml
     | vUid
+    | vRequestStatus
 )
 
 __all__ = [
@@ -137,6 +139,7 @@ __all__ = [
     "vOrg",
     "vPeriod",
     "vRecur",
+    "vRequestStatus",
     "vSkip",
     "vText",
     "vTime",
@@ -145,5 +148,6 @@ __all__ = [
     "vUnknown",
     "vUri",
     "vWeekday",
+    "vXml",
     "vXmlReference",
 ]

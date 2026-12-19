@@ -20,10 +20,14 @@ class vBoolean(int):
     insensitive.
 
     Parameters:
+        args: Positional parameters forwarded to :class:`int`, such as
+            ``True``, ``False``, ``1``, or ``0``. Use
+            :meth:`from_ical` to parse ``"TRUE"`` and ``"FALSE"``.
+        kwargs: Keyword parameters forwarded to :class:`int`.
         params: iCalendar property parameters associated with the value.
 
     Returns:
-        A new :class:`vBoolean` instance with the supplied property parameters.
+        A new :class:`~icalendar.prop.boolean.vBoolean` instance with the supplied property parameters.
 
     Examples:
         Parse, create, and use iCalendar boolean values.
@@ -100,7 +104,7 @@ class vBoolean(int):
             jcal_property: The jCal property to parse.
 
         Raises:
-            ~error.JCalParsingError: If the provided jCal is invalid.
+            ~icalendar.error.JCalParsingError: If the provided jCal is invalid.
         """
         JCalParsingError.validate_property(jcal_property, cls)
         JCalParsingError.validate_value_type(jcal_property[3], bool, cls, 3)
@@ -112,10 +116,11 @@ class vBoolean(int):
     @classmethod
     @from_xcal_wrapper
     def from_xcal(cls, parser: XCalParser, params: Parameters) -> Self:
-        """Parse xCal from :rfc:`6321`.
+        """Parse xCal according to :rfc:`6321`.
 
         Parameters:
-            xml: The XML to parse or a parser.
+            parser: Required. The xCal to parse or a parser.
+            params: Required. The parameters of the xCal element.
 
         Raises:
             ~error.XCalParsingError: If the provided xCal is invalid.

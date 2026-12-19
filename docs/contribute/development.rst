@@ -37,18 +37,29 @@ All :program:`Make` commands use the file :file:`Makefile` at the root of the re
 The :program:`Make` commands may invoke :program:`uv`, :program:`tox`, :program:`Sphinx`, :program:`Vale`, shell commands, and other programs.
 
 
-pre-commit
-----------
+Help
+''''
 
-`pre-commit <https://pre-commit.com/>`_ is automatically installed as one of the development requirements when running the following command.
+.. include:: ../_include/make-help.inc
 
-.. code-block:: shell
+
+prek
+----
+
+..  versionchanged:: 0.0.0
+
+    Replaced :program:`pre-commit` with :program:`prek`.
+
+`prek <https://prek.j178.dev/>`_ is a fast Git hook manager written in Rust, a drop-in replacement for :program:`pre-commit`.
+:program:`prek` is automatically installed as one of the development requirements when running the following command.
+
+..  code-block:: shell
 
     make dev
 
 That command installs a supported Python, creates a Python virtual environment, and installs package and development requirements.
 
-When you commit code to icalendar with ``git commit``, pre-commit runs the following code quality checks and reformats code automatically for you.
+When you commit code to icalendar with ``git commit``, prek runs the following code quality checks and reformats code automatically for you.
 
 `debug-statements <https://github.com/pre-commit/pre-commit-hooks#debug-statements>`_
     Checks for debugger imports and Python 3.7+ ``breakpoint()`` calls in Python source code.
@@ -59,25 +70,25 @@ When you commit code to icalendar with ``git commit``, pre-commit runs the follo
 :program:`ai-prompt-auto-commit`
     Automatically records AI prompts and appends them to your commit messages.
 
-The configuration file for pre-commit, :file:`.pre-commit-config.yaml`, is located at the root of the repository.
+The configuration file, :file:`.pre-commit-config.yaml`, is compatible with :program:`prek` and is located at the root of the repository.
 
-.. _pre-commit-ai-prompts:
+.. _prek-ai-prompts:
 
 AI prompt automation
 ''''''''''''''''''''
 
-To comply with the :ref:`artificial-intelligence-policy`, you must include AI prompts in your commit messages.
+To comply with the `AI policy <https://pycal.org/ai-policy/>`__, you must include AI prompts in your commit messages.
 You can automate this by using the :program:`ai-prompt-auto-commit` hooks.
 
 If you use :program:`Claude Code`, recording is automatic, once the repository is prepared.
 For other AI tools, you may need to manually record prompts or instruct the AI to do so.
-Consider adding support for your AI tool in the `project repository <https://github.com/pycalendar/ai-prompt-auto-commit>`_.
+Consider adding support for your AI tool in the `project repository <https://github.com/PyCalendar/ai-prompt-auto-commit>`_.
 
-Contributors to icalendar are encouraged to use pre-commit.
-Any issues that would be caught by pre-commit shall be caught by GitHub workflows when you push commits to a pull request for icalendar.
+Contributors to icalendar are encouraged to use prek.
+Any issues that would be caught by prek shall be caught by GitHub workflows when you push commits to a pull request for icalendar.
 This could delay merging of your pull request.
 
-However, you may opt out of using pre-commit.
+However, you may opt out of using prek.
 You can use the ``--no-verify`` flag for the ``git commit`` command.
 
 .. code-block:: shell
@@ -85,16 +96,17 @@ You can use the ``--no-verify`` flag for the ``git commit`` command.
     git commit -m "My commit message" --no-verify
 
 Alternatively, configure your editor to use ``--no-verify`` for all commits.
-The screenshot below shows how to configure PyCharm to disable pre-commit by searching for "git commit hooks" in its settings.
+The screenshot below shows how to configure PyCharm to disable prek by searching for "git commit hooks" in its settings.
 
-.. card::
+..  card::
 
-    .. image:: ../_static/contributing/development-disable-pre-commit.png
-        :alt: Disable pre-commit in PyCharm settings
-        :target: ../_static/contributing/development-disable-pre-commit.png
+    ..  image:: ../_static/contributing/development-disable-prek.png
+        :alt: Disable prek in PyCharm settings
+        :target: ../_static/contributing/development-disable-prek.png
 
-    +++
-    *Disable pre-commit in PyCharm settings*
+    ..  card-footer::
+
+        *Disable prek in PyCharm settings*
 
 
 Run tests
@@ -108,11 +120,11 @@ To run all tests in all environments, run the following command.
 
     make test
 
-The following command shows how to run tests in Python 3.14.
+The following command shows how to run tests in Python 3.15.
 
 ..  code-block:: shell
 
-    make test TOX_ENV=py314
+    make test TOX_ENV=py315
 
 .. seealso::
 
@@ -177,6 +189,8 @@ Code conventions
 
 icalendar has adopted code conventions to help make its code more legible and understandable.
 
+
+..  _internal-use-only:
 
 Internal use only
 '''''''''''''''''
@@ -258,3 +272,103 @@ To verify installation, launch a Python interpreter, and issue the following sta
     >>> import icalendar
     >>> icalendar.Calendar()
     VCALENDAR({})
+
+
+.. _manage-dependencies:
+
+Manage dependencies
+-------------------
+
+When updating a dependency for icalendar to a higher version, it's a good practice to read its release notes to verify whether it's compatible with the current version of icalendar and its supported versions of Python.
+The dependency might also benefit from reporting potential issues in its issue tracker.
+
+In this context, a dependency includes the requirements specified in icalendar's :file:`pyproject.toml` file, its GitHub workflow files in :file:`.github/workflows/`, and any other requirement to test or build icalendar distributions and documentation.
+
+Use uv and make commands to manage dependencies.
+
+
+Check package updates
+'''''''''''''''''''''
+
+Dependabot often notifies maintainers of dependency updates in both icalendar's requirements and workflows, but not in development dependencies.
+For the latter, it's a good idea to periodically check them.
+
+The following command will check all first-level dependencies in :file:`pyproject.toml`, and return a list of their pinned versions and if there is an update available for the given Python version.
+
+..  code-block:: shell
+
+    make dep-check PYTHON_VERSION=3.15
+
+Alternatively, you can use uv commands.
+
+..  code-block:: shell
+
+    uv tree --all-groups --outdated --depth=1 --python-version 3.15
+
+Run either of the previous commands once per supported Python version as declared in the ``requires-python`` table in :file:`pyproject.toml` and the version matrix generator function in :file:`.github/workflows/generate_matrix.py`.
+You can use the output to compare against :file:`pyproject.toml` and determine which, if any, requirements should be updated.
+
+..  seealso::
+
+    `uv tree <https://docs.astral.sh/uv/reference/cli/#uv-tree>`_
+
+
+Add or upgrade dependencies
+'''''''''''''''''''''''''''
+
+Group names are defined in the ``dependency-groups`` table in :file:`pyproject.toml`.
+
+To add the first level dependency, use the following command and adjust to the appropriate group, package name, and version.
+
+..  code-block:: shell
+
+    uv add --group <GROUP> <package>==<version>
+
+To add or upgrade a specific dependency within a given group, use the following command.
+
+..  code-block:: shell
+
+    uv add --group <GROUP> --upgrade-package <UPGRADE_PACKAGE>
+
+When a dependency requires a specific version of Python, use `environment markers <https://packaging.python.org/en/latest/specifications/dependency-specifiers/#environment-markers>`_.
+The following example sets an appropriate package version depending on the Python version.
+
+..  code-block:: shell
+
+    uv add --group docs "sphinx-design<0.8.0 ; python_full_version < '3.11'"
+    uv add --group docs "sphinx-design==0.8.0 ; python_full_version >= '3.11'"
+
+..  seealso::
+
+    `uv add <https://docs.astral.sh/uv/reference/cli/#uv-add>`_
+
+
+Remove a dependency
+'''''''''''''''''''
+
+To remove a dependency, use the following command.
+
+..  code-block:: shell
+
+    uv remove --group <GROUP> <package>
+
+
+Sync dependencies
+'''''''''''''''''
+
+After managing dependencies, check which packages would be synced using :command:`uv sync` with the ``--dry-run`` argument.
+Optionally set the Python version with the ``--python`` argument.
+
+..  code-block:: shell
+
+    uv sync --all-groups --python=3.15 --dry-run
+
+If the output matches what you expect, then synchronize the lockfile and virtual environment to align with their declaration in :file:`pyproject.toml`.
+
+..  code-block:: shell
+
+    uv sync --all-groups --python=3.15
+
+..  seealso::
+
+    `uv sync <https://docs.astral.sh/uv/reference/cli/#uv-sync>`_

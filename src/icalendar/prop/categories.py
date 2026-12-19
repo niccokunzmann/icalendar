@@ -40,7 +40,7 @@ class vCategory:
     def from_ical(ical: list[str] | str) -> list[str]:
         """Parse a CATEGORIES value from iCalendar format.
 
-        This helper is normally called by :meth:`Component.from_ical`, which
+        This helper is normally called by :meth:`Component.from_ical <icalendar.cal.component.Component.from_ical>`, which
         already splits the CATEGORIES property into a list of unescaped
         category strings. New code should therefore pass a list of strings.
 
@@ -50,7 +50,7 @@ class vCategory:
 
         Parameters:
             ical: A list of category strings (preferred, as provided by
-                :meth:`Component.from_ical`), or a single comma-separated
+                :meth:`Component.from_ical <icalendar.cal.component.Component.from_ical>`), or a single comma-separated
                 string from a legacy caller.
 
         Returns:
@@ -64,7 +64,10 @@ class vCategory:
         return ical.split(",")
 
     def __eq__(self, other: object) -> bool:
-        """self == other"""
+        """self == other
+
+        :meta private:
+        """
         if isinstance(other, vCategory):
             return self.cats == other.cats
         if isinstance(other, list):
@@ -72,11 +75,17 @@ class vCategory:
         return NotImplemented
 
     def __hash__(self) -> int:
-        """Hash of the vCategory object."""
+        """Hash of the vCategory object.
+
+        :meta private:
+        """
         return hash(tuple(self.cats))
 
     def __repr__(self) -> str:
-        """String representation."""
+        """String representation.
+
+        :meta private:
+        """
         return f"{self.__class__.__name__}({self.cats}, params={self.params})"
 
     def to_jcal(self, name: str) -> list:
@@ -102,7 +111,7 @@ class vCategory:
             jcal_property: The jCal property to parse.
 
         Raises:
-            ~error.JCalParsingError: If the provided jCal is invalid.
+            ~icalendar.error.JCalParsingError: If the provided jCal is invalid.
         """
         JCalParsingError.validate_property(jcal_property, cls)
         for i, category in enumerate(jcal_property[3:], start=3):
@@ -128,10 +137,11 @@ class vCategory:
     @classmethod
     @from_xcal_wrapper
     def from_xcal(cls, parser: XCalParser, params: Parameters) -> Self:
-        """Parse xCal from :rfc:`6321`.
+        """Parse xCal according to :rfc:`6321`.
 
         Parameters:
-            xml: The XML to parse or a parser.
+            parser: Required. The xCal to parse or a parser.
+            params: Required. The parameters of the xCal element.
 
         Raises:
             ~error.XCalParsingError: If the provided xCal is invalid.
